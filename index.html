@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asend Early Access</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+/* ---------------------------------------------------------------
+   Geometry is expressed in Figma design px on an 889 x 500.5 frame.
+   --u converts one design px into a rendered px, so every number
+   below is the number read off the Figma export.
+   --------------------------------------------------------------- */
+:root{
+  --frame-w: 889;
+  --u: calc(min(100vw, 1920px) / var(--frame-w));
+
+  --ground:    #080710;    /* Asend's own background token; reads as black */
+  --accent:    #BDFE2E;
+  --ink:       #FFFFFF;
+  --ink-dim:   #939393;
+  --ink-dimmer:#999999;
+  --negative:  #FF5A5F;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+html,body{height:100%}
+
+body{
+  background: var(--ground);
+  font-family:"Blauer Nue", "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+
+.hero{
+  position:relative;
+  width:100%;
+  min-height:100vh;
+  /* the Figma frame's own proportion, so at 16:9 this is pixel-exact */
+  height:calc(500.5 * var(--u));
+  overflow:hidden;
+  isolation:isolate;
+}
+
+/* --- ground: the green wash, held back --------------------------
+   Stops are the Figma values pulled 45% back toward --ground, so the
+   colour is present but no longer competes with the coin render's own
+   glow. The navy band across the top stays gone.                    */
+.hero::before{
+  content:"";
+  position:absolute; inset:0; z-index:0;
+  background:
+    radial-gradient(75% 45% at 82% 104%, rgba(60,80,16,.43) 0%, rgba(60,80,16,0) 70%),
+    linear-gradient(180deg,
+      #07070C 41%,
+      #09090C 50%,
+      #0B0C0C 60%,
+      #0D100C 70%,
+      #10140C 80%,
+      #13190C 90%,
+      #161C0C 100%);
+}
+
+/* --- coin piles ----------------------------------------------------
+   Three passes of the same render, layered as a depth of field: the
+   farther a pile is meant to read, the smaller, softer and lower in the
+   stack it sits. Blur is the depth cue, so it has to agree with scale —
+   a big sharp pile behind a small blurred one would read as a mistake.
+
+   The centre pile carries the geometry: its apex sits a fixed distance
+   below the links, which is the one relationship the Figma frame fixes.
+   The asset is 1672x940 with its content in the lower 498px, so the apex
+   falls at 47.02% of its own height.                                   */
+.coins{
+  position:absolute; bottom:0;
+  display:block;
+  pointer-events:none;
+  user-select:none;
+}
+
+.coins-far{                    /* left, furthest back */
+  z-index:1;
+  left:-9%; width:58%;
+  translate:0 19%;
+  filter:blur(1px);
+  opacity:.8;
+}
+
+.coins-mid{                    /* right, one step closer */
+  z-index:2;
+  right:-7%; width:70%;
+  translate:0 23%;
+  filter:blur(1px);
+  opacity:.9;
+}
+
+.coins-near{                   /* centre, sharp, sets the layout */
+  z-index:3;
+  left:0; width:100%;
+  /* Raised 16px above the Figma's 78.1 gap so more of the BNB coin clears
+     the frame edge. Deliberate deviation from spec point 6, not drift. */
+  translate:0 29.72%;
+}
+
+
+
+/* --- falling sparks -------------------------------------------------
+   Vector 502464 verbatim: a point at the top opening into a rounded bulb,
+   lit #BDFE2E at the bulb and falling to black at the tip. The path and
+   its gradient are declared once and every drop is a <use> of them, so
+   eighteen particles cost one copy of the geometry.
+
+   Fixed set with negative delays, so the loop is already mid-flight on
+   load and no script has to spawn or collect anything.               */
+.spark-defs{position:absolute; width:0; height:0}
+.sparks{position:absolute; inset:0; z-index:2; overflow:hidden; pointer-events:none}
+.spark{
+  position:absolute; top:0;
+  width:var(--w); aspect-ratio:7 / 27;
+  overflow:visible;
+  opacity:0;
+  animation:drift var(--t) linear var(--d) infinite;
+}
+@keyframes drift{
+  0%   {transform:translate3d(0,-14vh,0); opacity:0}
+  12%  {opacity:var(--o)}
+  80%  {opacity:var(--o)}
+  100% {transform:translate3d(0,104vh,0); opacity:0}
+}
+  .spark:nth-child(1){ left:33.1%; --w:4.1px; --t:23s; --d:-2s; --o:0.62 }
+  .spark:nth-child(2){ left:37.1%; --w:3.7px; --t:21s; --d:-1s; --o:0.57 }
+  .spark:nth-child(3){ left:8.7%; --w:3.9px; --t:20s; --d:-22s; --o:0.41 }
+  .spark:nth-child(4){ left:23.4%; --w:6.0px; --t:26s; --d:-16s; --o:0.55 }
+  .spark:nth-child(5){ left:95.7%; --w:3.7px; --t:25s; --d:-8s; --o:0.42 }
+  .spark:nth-child(6){ left:13.3%; --w:4.7px; --t:25s; --d:-5s; --o:0.64 }
+  .spark:nth-child(7){ left:63.3%; --w:5.0px; --t:22s; --d:-2s; --o:0.38 }
+  .spark:nth-child(8){ left:21.8%; --w:6.2px; --t:20s; --d:-8s; --o:0.64 }
+  .spark:nth-child(9){ left:45.5%; --w:4.7px; --t:25s; --d:-19s; --o:0.47 }
+  .spark:nth-child(10){ left:57.1%; --w:5.6px; --t:26s; --d:-20s; --o:0.49 }
+  .spark:nth-child(11){ left:96.1%; --w:4.0px; --t:20s; --d:-20s; --o:0.43 }
+  .spark:nth-child(12){ left:48.9%; --w:3.7px; --t:23s; --d:-21s; --o:0.64 }
+  .spark:nth-child(13){ left:86.0%; --w:4.8px; --t:23s; --d:-16s; --o:0.64 }
+  .spark:nth-child(14){ left:45.8%; --w:6.9px; --t:26s; --d:-13s; --o:0.68 }
+  .spark:nth-child(15){ left:7.8%; --w:6.3px; --t:23s; --d:-27s; --o:0.76 }
+  .spark:nth-child(16){ left:29.3%; --w:5.0px; --t:23s; --d:-1s; --o:0.58 }
+  .spark:nth-child(17){ left:18.1%; --w:4.0px; --t:16s; --d:-21s; --o:0.41 }
+  .spark:nth-child(18){ left:25.8%; --w:5.1px; --t:25s; --d:-2s; --o:0.57 }
+@media (prefers-reduced-motion: reduce){ .sparks{display:none} }
+
+/* --- fluid cursor trail --------------------------------------------
+   Sits above everything with pointer-events:none, which is the whole
+   point: the trail should pass over the type, not stop at it. */
+#fluid{
+  position:absolute; inset:0; z-index:9;
+  display:block; width:100%; height:100%;
+  pointer-events:none;
+}
+
+/* --- content ------------------------------------------------------ */
+.stack{
+  position:absolute; z-index:4;
+  /* 33.5 not 30: the logo shrank from 35 to 28, and this keeps its optical
+     centre where it was so nothing below has to move. */
+  top:calc(33.5 * var(--u));
+  left:0; right:0;
+  display:flex; flex-direction:column; align-items:center;
+}
+
+.logo{
+  display:block;
+  height:calc(28 * var(--u));
+  width:auto;
+  margin-bottom:calc(28 * var(--u));   /* 33.5 + 28 + 28 keeps block top at 89.5 */
+}
+
+.block{
+  display:flex; flex-direction:column; align-items:center;
+  width:calc(459 * var(--u));
+  gap:calc(36 * var(--u));
+}
+
+.words{display:flex; flex-direction:column; align-items:center; gap:calc(7.404 * var(--u)); align-self:stretch}
+
+h1{
+  font-size:calc(36 * var(--u));
+  font-weight:600;
+  line-height:normal;
+  letter-spacing:calc(-0.72 * var(--u));
+  color:var(--ink);
+  white-space:nowrap;
+}
+h1 .soon{
+  background:linear-gradient(90deg, #95D704 0%, #CFFF65 100%);
+  background-clip:text;
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  color:transparent;
+}
+
+.tagline{
+  font-size:calc(14 * var(--u));
+  font-weight:400;
+  line-height:normal;
+  color:var(--ink-dim);
+  white-space:nowrap;
+}
+
+.rule{
+  width:calc(410 * var(--u));
+  height:1px;
+  border:0;
+  background:linear-gradient(90deg, rgba(189,254,46,0) 0%, var(--accent) 50%, rgba(189,254,46,0) 100%);
+}
+
+.form{
+  position:relative;
+  display:flex; flex-direction:column; align-items:center;
+  gap:calc(12 * var(--u)); align-self:stretch;
+}
+
+.form h2{
+  font-size:calc(14 * var(--u));
+  font-weight:500;
+  line-height:normal;
+  color:var(--ink);
+}
+
+.field{
+  position:relative;
+  display:flex; align-items:center;
+  justify-content:space-between;
+  width:calc(380 * var(--u));
+  height:calc(40 * var(--u));
+  padding:calc(8 * var(--u)) calc(6 * var(--u)) calc(8 * var(--u)) calc(12 * var(--u));
+  border-radius:100px;
+  border:1px solid rgba(21,31,0,.60);
+  background:rgba(0,1,7,.05);
+  transition:border-color .22s ease;
+}
+
+/* the edge is the state light now that the orbiting ring is gone */
+.field.is-filled:not(.field-plain){border-color:var(--accent)}
+
+.field .mail{
+  width:calc(13 * var(--u)); height:auto;
+  flex:0 0 auto;
+  fill:var(--ink-dim);
+}
+
+.field input{
+  flex:1 1 auto;
+  min-width:0;
+  margin-left:calc(7 * var(--u));
+  border:0; outline:0; background:transparent;
+  font-family:inherit;
+  font-size:calc(10 * var(--u));
+  font-weight:400;
+  color:var(--ink);
+}
+.field input::placeholder{color:var(--ink-dim); opacity:1}
+
+.field button{
+  flex:0 0 auto;
+  /* hugs its label: no fixed width, so new copy or a fallback font can
+     never clip it. The two labels differ in length, so the pill resizes
+     when it flips - that is the cost of hugging rather than reserving. */
+  width:auto;
+  /* 28 in a 40 pill leaves 6 above and below, matching the 6 of
+     padding-right, so the button is inset evenly inside the cap */
+  height:calc(28 * var(--u));
+  padding:0 calc(12 * var(--u));
+  border:0;
+  border-radius:100px;
+  background:var(--accent);
+  font-family:inherit;
+  font-size:calc(11.5 * var(--u));
+  font-weight:600;
+  letter-spacing:calc(-0.1 * var(--u));
+  color:#080710;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:filter .18s ease, transform .18s ease;
+}
+.field button:hover:not([disabled]){filter:brightness(1.08)}
+.field button:active:not([disabled]){transform:translateY(1px)}
+.field button[disabled]{
+  background:rgba(189,254,46,.16);
+  color:rgba(247,247,247,.45);
+  cursor:default;
+}
+
+.links{
+  display:flex; align-items:center;
+  gap:calc(12 * var(--u));
+  font-size:calc(11 * var(--u));
+  font-weight:400;
+  color:var(--ink-dimmer);
+}
+.links a{color:inherit; text-decoration:none}
+.links a:hover{color:var(--ink)}
+.links span{opacity:.55}
+
+/* --- private deck gate ---------------------------------------------
+   Shell borrowed from component-deposit-sheet in the design system so
+   this reads as the same product, not a bolted-on dialog.
+
+   Everything here is in absolute px, deliberately NOT --u. The hero is a
+   composition that scales with its 889px frame; a dialog is not. Scaling
+   it too made 14px body copy render at 23px on a 13-inch screen. A modal
+   should sit at real reading sizes on every display.                   */
+.scrim{
+  position:fixed; inset:0; z-index:20;
+  display:none; place-items:center;
+  background:rgba(4,3,10,.72);
+  backdrop-filter:blur(6px);
+  padding:24px;
+}
+.scrim[open]{display:grid}
+
+.sheet{
+  position:relative;
+  width:400px;
+  max-width:100%;
+  padding:32px 28px 24px;
+  border-radius:20px;
+  border:1px solid #151420;
+  background:
+    radial-gradient(57.99% 57.99% at 50% 0%, rgba(70,69,69,.20), rgba(5,4,13,.20)),
+    #060510;
+  box-shadow:0 24px 64px rgba(0,0,0,.55);
+  text-align:center;
+  animation:rise .28s cubic-bezier(.2,.8,.3,1) both;
+}
+@keyframes rise{from{opacity:0; transform:translateY(12px)} to{opacity:1; transform:none}}
+
+.sheet .lock{
+  width:40px; height:40px;
+  margin:0 auto 14px;
+  display:grid; place-items:center;
+  border-radius:100px;
+  border:1px solid rgba(189,254,46,.30);
+  background:rgba(189,254,46,.07);
+}
+.sheet .lock svg{width:18px; height:18px; fill:var(--accent)}
+
+.sheet h3{
+  font-size:19px;
+  font-weight:600;
+  letter-spacing:-.2px;
+  color:var(--ink);
+  margin-bottom:6px;
+}
+.sheet p.lede{
+  font-size:13.5px;
+  font-weight:400;
+  line-height:1.5;
+  color:var(--ink-dim);
+  margin-bottom:20px;
+}
+
+/* the pill inherits --u sizing from .field; pin it back to absolutes */
+.sheet .field{
+  width:100%;
+  height:44px;
+  margin-inline:auto;
+  padding-left:16px;
+  padding-right:16px;
+  box-shadow:none;
+}
+.sheet .field input{font-size:14px; margin-left:0}
+
+/* Scoped under .field on purpose: the bare `.reveal` lost to `.field
+   button`, which paints the submit pill lime — the eye came out as a
+   green blob. Two classes beat one class plus a type selector. */
+.field .reveal{
+  flex:0 0 auto;
+  width:30px; height:30px;
+  display:grid; place-items:center;
+  margin-left:6px; margin-right:-4px;
+  border:0; border-radius:100px;
+  background:transparent;
+  color:var(--ink-dim);
+  cursor:pointer;
+  opacity:0; pointer-events:none;          /* nothing typed, nothing to reveal */
+  transition:opacity .18s ease, color .18s ease;
+}
+.field.is-filled .reveal{opacity:1; pointer-events:auto}
+.field .reveal:hover{color:var(--ink); background:transparent}
+.field .reveal svg{width:17px; height:17px; fill:currentColor}
+.field .reveal .eye-shut{display:none}
+.field .reveal.is-on{color:var(--accent)}
+.field .reveal.is-on .eye-open{display:none}
+.field .reveal.is-on .eye-shut{display:block}
+
+.field-plain{
+  border:1px solid rgba(255,255,255,.10);
+  transition:border-color .18s ease;
+}
+.field-plain:focus-within{border-color:rgba(189,254,46,.55)}
+.field-plain.is-wrong{border-color:var(--negative)}
+
+.sheet .cta{
+  width:100%;
+  height:44px;
+  margin-top:10px;
+  border:0; border-radius:100px;
+  background:var(--accent);
+  font-family:inherit;
+  font-size:14px;
+  font-weight:600;
+  color:#080710;
+  cursor:pointer;
+}
+.sheet .cta:hover{filter:brightness(1.08)}
+.sheet .cta[disabled]{opacity:.55; cursor:default; filter:none}
+
+.sheet .note{font-size:12.5px; margin-top:8px}
+
+.sheet .ask{
+  display:block;
+  margin-top:16px;
+  font-size:12.5px;
+  color:var(--ink-dimmer);
+}
+.sheet .ask a{color:var(--accent); text-decoration:none}
+.sheet .ask a:hover{text-decoration:underline}
+
+.sheet .close{
+  position:absolute; top:12px; right:14px;
+  width:26px; height:26px;
+  border:0; border-radius:100px; background:transparent;
+  color:var(--ink-dim); font-size:14px; line-height:1;
+  cursor:pointer;
+}
+.sheet .close:hover{color:var(--ink)}
+
+/* wrong password: the edge is already the status light, so reuse it */
+.field.is-wrong{animation:nudge .32s ease}
+@keyframes nudge{
+  0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)}
+  75%{transform:translateX(5px)}
+}
+
+/* Lives in the 78px gap below the links, absolutely placed so an empty
+   status line cannot push the layout off the Figma measurements. */
+.form > .note{
+  position:absolute;
+  top:100%; left:0; right:0;
+  margin-top:calc(10 * var(--u));
+  text-align:center;
+  pointer-events:none;
+}
+.note{
+  font-size:calc(11 * var(--u));
+  color:var(--negative);
+}
+.note.ok{color:var(--accent)}
+
+:focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:4px}
+
+@media (prefers-reduced-motion: reduce){
+  *{transition:none !important; animation:none !important}
+}
+</style>
+</head>
+<body>
+
+<main class="hero">
+  <img class="coins coins-far"  src="assets/coins.png" alt="" aria-hidden="true">
+  <img class="coins coins-mid"  src="assets/coins.png" alt="" aria-hidden="true">
+  <img class="coins coins-near" src="assets/coins.png" alt="" aria-hidden="true">
+  <svg class="spark-defs" width="0" height="0" aria-hidden="true"><defs><linearGradient id="dripGrad" x1="3.51562" y1="26.5" x2="3.51562" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#BDFE2E"/><stop offset="1" stop-color="#000000"/></linearGradient><path id="dripPath" d="M6.83347 22.4829L3.01562 0L0.0296084 22.6084C-0.242663 24.6699 1.36162 26.5 3.44101 26.5C5.57162 26.5 7.19017 24.5834 6.83347 22.4829Z"/></defs></svg>
+  <div class="sparks" aria-hidden="true"><svg class="spark" viewBox="0 0 7 27"><use href="#dripPath" fill="url(#dripGrad)"/></svg><svg class="spark" viewBox="0 0 7 27"><use href="#dripPath" fill="url(#dripGrad)"/></svg><svg class="spark" viewBox="0 0 7 27"><use href="#dripPath" fill="url(#dripGrad)"/></svg><svg class="spark" viewBox="0 0 7 27"><use href="#dripPath" fill="url(#dripGrad)"/></svg><svg class="spark" viewBox="0 0 7 27"><use href="#dripPath" fill="url(#dripGrad)"/></svg><svg class="spark" viewBox="0 0 7 27"><use href="#dripPath" fill="url(#dripGrad)"/></svg><svg class="spark" viewBox="0 0 7 27"><use href="#dripPath" fill="url(#dripGrad)"/></svg><svg class="spark" viewBox="0 0 7 27"><use href="#dripPath" fill="url(#dripGrad)"/></svg><svg class="spark" viewBox="0 0 7 27"><use href="#dripPath" fill="url(#dripGrad)"/></svg><svg class="spark" viewBox="0 0 7 27"><use href="#dripPath" fill="url(#dripGrad)"/></svg><svg class="spark" viewBox="0 0 7 27"><use href="#dripPath" fill="url(#dripGrad)"/></svg><svg class="spark" viewBox="0 0 7 27"><use href="#dripPath" fill="url(#dripGrad)"/></svg><svg class="spark" viewBox="0 0 7 27"><use href="#dripPath" fill="url(#dripGrad)"/></svg><svg class="spark" viewBox="0 0 7 27"><use href="#dripPath" fill="url(#dripGrad)"/></svg><svg class="spark" viewBox="0 0 7 27"><use href="#dripPath" fill="url(#dripGrad)"/></svg><svg class="spark" viewBox="0 0 7 27"><use href="#dripPath" fill="url(#dripGrad)"/></svg><svg class="spark" viewBox="0 0 7 27"><use href="#dripPath" fill="url(#dripGrad)"/></svg><svg class="spark" viewBox="0 0 7 27"><use href="#dripPath" fill="url(#dripGrad)"/></svg></div>
+
+  <canvas id="fluid" aria-hidden="true"></canvas>
+
+  <div class="stack">
+    <img class="logo" src="assets/logo.png" alt="Asend">
+
+    <div class="block">
+      <div class="words">
+        <h1>Early Access <span class="soon">Coming Soon</span></h1>
+        <p class="tagline">Discover signals. Catch momentum. Trade with Conviction.</p>
+      </div>
+
+      <hr class="rule">
+
+      <div class="form">
+        <h2>Join Early Access Now</h2>
+
+        <form class="field" novalidate>
+          <svg class="mail" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h17A1.5 1.5 0 0 1 22 5.5v.3l-10 5.6-10-5.6v-.3Zm0 2.6V18.5A1.5 1.5 0 0 0 3.5 20h17a1.5 1.5 0 0 0 1.5-1.5V8.1l-9.5 5.3a1 1 0 0 1-1 0L2 8.1Z"/></svg>
+          <input type="email" placeholder="Enter your Email" aria-label="Email address" required>
+          <button type="submit" data-idle="Input Email" data-ready="Join Early Access" disabled>Input Email</button>
+        </form>
+
+        <p class="note" role="status" aria-live="polite"></p>
+
+        <nav class="links">
+          <!-- TODO point at the DocSend / Papermark share URL. The deck is
+               gated on their side, not here. -->
+          <a class="deck" href="#" target="_blank" rel="noopener noreferrer">Download Deck</a>
+        </nav>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="fluid.js"></script>
+
+<!-- ============================================================
+     Deck gate. This is a DESIGN MOCKUP of the gate, not security.
+     A password compared in the browser is readable in the source, so
+     the real deck must be gated by DocSend / Papermark and this panel
+     either goes away or becomes the front door to their link.
+     ============================================================ -->
+<div class="scrim" id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+  <div class="sheet">
+    <button class="close" type="button" data-close aria-label="Close">&#10005;</button>
+
+    <div class="lock">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm3 8H9V7a3 3 0 1 1 6 0v3Zm-3 5a1.6 1.6 0 0 1 .8 3v1.7a.8.8 0 0 1-1.6 0V18a1.6 1.6 0 0 1 .8-3Z"/></svg>
+    </div>
+
+    <h3 id="gate-title">This deck is private</h3>
+    <p class="lede">Enter the password you were given to open the Asend deck.</p>
+
+    <form class="field field-plain" id="gate-form" novalidate>
+      <input type="password" placeholder="Password" aria-label="Deck password" autocomplete="off">
+      <button class="reveal" type="button" aria-label="Show password" aria-pressed="false">
+        <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5c-5 0-9 4.5-9.6 6.4a1.9 1.9 0 0 0 0 1.2C3 14.5 7 19 12 19s9-4.5 9.6-6.4a1.9 1.9 0 0 0 0-1.2C21 9.5 17 5 12 5Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm0-6a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/></svg>
+        <svg class="eye-shut" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.3 2.3 1.9 3.7l3.2 3.2A15 15 0 0 0 2.4 11.4a1.9 1.9 0 0 0 0 1.2C3 14.5 7 19 12 19a10 10 0 0 0 4.6-1.1l3.7 3.7 1.4-1.4ZM12 16a4 4 0 0 1-3.5-5.9l1.6 1.6A2 2 0 0 0 12.3 14l1.6 1.6A4 4 0 0 1 12 16Zm9.6-3.4C21 14.5 20 15.9 18.7 17l-3-3a4 4 0 0 0-5.7-5.7L7.6 5.9A10 10 0 0 1 12 5c5 0 9 4.5 9.6 6.4a1.9 1.9 0 0 1 0 1.2Z"/></svg>
+      </button>
+    </form>
+
+    <button class="cta" type="submit" form="gate-form">View Deck</button>
+    <p class="note" id="gate-note" role="status" aria-live="polite"></p>
+
+    <span class="ask">Don't have it? <a href="#">Request access</a></span>
+  </div>
+</div>
+
+<script>
+(() => {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  document.querySelectorAll(".field").forEach(f => {
+    const i = f.querySelector("input");
+    if (!i) return;
+    const b = f.querySelector("button[data-idle]");
+
+    const sync = () => {
+      const filled = i.value.length > 0;
+      f.classList.toggle("is-filled", filled);
+      if (b) {
+        b.disabled = !filled;
+        b.textContent = filled ? b.dataset.ready : b.dataset.idle;
+      }
+    };
+    i.addEventListener("input", sync);
+    sync();                       // covers autofill and a restored value
+  });
+
+  /* Reveal toggle. The eye only appears once something has been typed —
+     an empty field has nothing to hide, and a dead control invites a
+     click that does nothing. */
+  document.querySelectorAll(".reveal").forEach(btn => {
+    const inp = btn.parentElement.querySelector("input");
+    btn.addEventListener("click", () => {
+      const shown = inp.type === "text";
+      inp.type = shown ? "password" : "text";
+      btn.classList.toggle("is-on", !shown);
+      btn.setAttribute("aria-label", shown ? "Show password" : "Hide password");
+      btn.setAttribute("aria-pressed", String(!shown));
+      inp.focus();
+    });
+  });
+
+  /* Mockup behaviour only. "asend" opens the success state so the design
+     can be reviewed; nothing here protects anything. */
+  const DEMO_PASSWORD = "asend";
+
+  const gate = document.getElementById("gate");
+  const form = document.getElementById("gate-form");
+  const field = form;
+  const input = form.querySelector("input");
+  const note = document.getElementById("gate-note");
+  const cta = document.querySelector(".sheet .cta");
+
+  const open = () => { gate.setAttribute("open",""); setTimeout(() => input.focus(), 60); };
+  const close = () => { gate.removeAttribute("open"); reset(); };
+  const reset = () => {
+    field.classList.remove("is-wrong");
+    note.textContent = ""; note.classList.remove("ok");
+    input.value = ""; cta.disabled = false; cta.textContent = "View Deck";
+  };
+
+  document.querySelector(".deck").addEventListener("click", e => { e.preventDefault(); open(); });
+  gate.addEventListener("click", e => { if (e.target === gate) close(); });
+  document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", close));
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && gate.hasAttribute("open")) close(); });
+
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    if (!input.value) return;
+
+    if (input.value === DEMO_PASSWORD) {
+      field.classList.remove("is-wrong");
+      note.textContent = "Password accepted. Opening the deck…";
+      note.classList.add("ok");
+      cta.disabled = true; cta.textContent = "Opening…";
+      console.warn("[mockup] No deck is attached. Point this at the DocSend / Papermark link.");
+    } else {
+      note.classList.remove("ok");
+      note.textContent = "That password is not right.";
+      field.classList.remove("is-wrong");
+      void field.offsetWidth;              // restart the nudge on repeat attempts
+      field.classList.add("is-wrong");
+      input.select();
+    }
+  });
+
+  input.addEventListener("input", () => {
+    if (field.classList.contains("is-wrong")) {
+      field.classList.remove("is-wrong");
+      note.textContent = "";
+    }
+  });
+
+  /* The email form is not wired to anything yet. */
+  document.querySelector(".field:not(#gate-form)").addEventListener("submit", e => {
+    e.preventDefault();
+    console.warn("[not wired] Early-access email was NOT stored. Connect an endpoint before launch.");
+  });
+})();
+</script>
+
+</body>
+</html>
